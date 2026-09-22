@@ -1,0 +1,85 @@
+# DigitalOcean App Platform spec for DataVault.
+#
+# Apply / sync with the live app:
+#   doctl apps list                                   # find the app id
+#   doctl apps update <app-id> --spec .do/app.yaml
+# Or create from scratch:
+#   doctl apps create --spec .do/app.yaml
+#
+# Note: App Platform does not read this file automatically on push. Changes made
+# in the console are not written back here either, so keep the two in sync via doctl.
+name: rameshdatavault
+region: syd
+
+alerts:
+  - rule: DEPLOYMENT_FAILED
+  - rule: DOMAIN_FAILED
+
+features:
+  - buildpack-stack=ubuntu-22
+
+databases:
+  - name: ramesh-data-vault          # component name; referenced below as ${ramesh-data-vault.*}
+    cluster_name: ramesh-data-vault
+    engine: PG
+    version: "18"
+    db_name: defaultdb
+    db_user: doadmin
+    production: true
+
+ingress:
+  rules:
+    - component:
+        name: datavault
+      match:
+        authority:
+          exact: ""
+        path:
+          prefix: /
+
+services:
+  - name: datavault
+    environment_slug: node-js
+    source_dir: /                     # repo root: npm workspaces need the root package.json
+    github:
+      repo: elumitas-india/datavault
+      branch: main
+      deploy_on_push: true
+
+    build_command: npm run build
+    run_command: npm start            # pending SQL migrations are applied automatically at startup
+    http_port: 8080
+    instance_count: 2                 # safe: startup migration takes a Postgres advisory lock
+    instance_size_slug: apps-s-1vcpu-1gb
+
+    health_check:
+      http_path: /api/health
+      initial_delay_seconds: 10
+      period_seconds: 30
+
+    envs:
+      - key: NODE_ENV
+        scope: RUN_AND_BUILD_TIME
+        value: production
+      - key: PORT
+        scope: RUN_TIME
+        value: "8080"                 # must match http_port above
+      - key: DATABASE_URL
+        scope: RUN_TIME
+        value: ${ramesh-data-vault.DATABASE_URL}
+      - key: DATABASE_CA_CERT
+        scope: RUN_TIME
+        value: ${ramesh-data-vault.CA_CERT}   # enables TLS certificate verification
+      - key: TRUST_PROXY
+        scope: RUN_TIME
+        value: "true"
+      - key: CORS_ORIGIN
+        scope: RUN_TIME
+        value: ${APP_URL}
+      # Optional overrides (defaults shown):
+      # - key: AUTO_MIGRATE
+      #   scope: RUN_TIME
+      #   value: "true"
+      # - key: MAX_IMPORT_BODY
+      #   scope: RUN_TIME
+      #   value: 25mb

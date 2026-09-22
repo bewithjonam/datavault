@@ -300,7 +300,9 @@ The pool configures SSL explicitly from the variables above; any `?sslmode=` in 
 
 ### App Platform (recommended)
 
-Create an app from the GitHub repo with a Dev Database or attached managed cluster, then set:
+A ready-made spec lives in `.do/app.yaml`. Apply it with `doctl apps update <app-id> --spec .do/app.yaml` (or `doctl apps create --spec .do/app.yaml`). App Platform does not read the file on push, so re-run that command after editing it.
+
+If you configure the app in the console instead, use these settings:
 
 | Setting        | Value                                                                    |
 | -------------- | ------------------------------------------------------------------------ |
