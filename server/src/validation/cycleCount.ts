@@ -129,12 +129,15 @@ export type ProductCountInput = z.infer<typeof productCountSchema>;
 export type LocationInput = z.infer<typeof locationSchema>;
 
 /** Body accepted by POST /api/cycle-counts: either the raw export, or { filename, data: <export> }. */
-export const importCycleCountBodySchema = z.union([
-  z.object({ filename: z.string().trim().min(1).max(255).optional(), data: cycleCountSchema }),
-  cycleCountSchema.transform((data) => ({ filename: undefined, data })),
-]);
+const isWrapped = (b: unknown): boolean =>
+  typeof b === 'object' && b !== null && 'data' in b && !('ccId' in b);
 
-export type ImportCycleCountBody = { filename?: string | undefined; data: CycleCountInput };
+export const importCycleCountBodySchema = z.preprocess(
+  (body) => (isWrapped(body) ? body : { data: body }),
+  z.object({ filename: z.string().trim().min(1).max(255).optional(), data: cycleCountSchema }),
+);
+
+export type ImportCycleCountBody = z.infer<typeof importCycleCountBodySchema>;
 
 export const cycleCountIdParamSchema = z.object({
   id: z

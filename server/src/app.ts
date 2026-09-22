@@ -7,13 +7,19 @@ import { recordsRouter } from './routes/records.js';
 import { batchesRouter } from './routes/batches.js';
 import { cycleCountsRouter } from './routes/cycleCounts.js';
 import { storesRouter } from './routes/stores.js';
+import { tablesRouter } from './routes/tables.js';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { pool } from './db/pool.js';
+
+const publicDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
 export function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
+  if (env.trustProxy) app.set('trust proxy', 1);
   app.use(helmet());
   app.use(
     cors({
@@ -40,6 +46,10 @@ export function createApp() {
 
   app.use('/api/records', recordsRouter);
   app.use('/api/batches', batchesRouter);
+  app.use('/api/tables', tablesRouter);
+
+  // Index page: read-only table browser (server/public)
+  app.use(express.static(publicDir, { index: 'index.html' }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataVault · Tables</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand__logo">▣</span>
+      <div>
+        <div class="brand__name">DataVault</div>
+        <div class="brand__sub" id="db-status">connecting…</div>
+      </div>
+    </div>
+
+    <nav class="tables" id="table-list" aria-label="Tables"></nav>
+
+    <details class="api-ref">
+      <summary>API endpoints</summary>
+      <ul>
+        <li><code>POST /api/cycle-counts</code><br /><small>body = raw CC_&lt;id&gt;.json</small></li>
+        <li><code>GET /api/cycle-counts</code></li>
+        <li><code>GET /api/cycle-counts/:id</code></li>
+        <li><code>GET /api/cycle-counts/:id/products</code><br /><small>?page&amp;pageSize&amp;search&amp;onlyDiscrepancies=true</small></li>
+        <li><code>DELETE /api/cycle-counts/:id</code></li>
+        <li><code>GET /api/stores</code></li>
+        <li><code>POST /api/records</code><br /><small>{ data: object | object[] }</small></li>
+        <li><code>GET /api/records</code> · <code>GET /api/batches</code></li>
+        <li><code>GET /api/tables</code> · <code>GET /api/tables/:name</code></li>
+        <li><code>GET /api/health</code></li>
+      </ul>
+    </details>
+  </aside>
+
+  <main class="main">
+    <header class="main__header">
+      <div>
+        <h1 id="table-title">Select a table</h1>
+        <p class="muted" id="table-meta"></p>
+      </div>
+      <div class="controls">
+        <input type="search" id="filter" placeholder="Filter rows (any column)…" autocomplete="off" />
+        <select id="page-size" aria-label="Rows per page">
+          <option value="25">25 rows</option>
+          <option value="50" selected>50 rows</option>
+          <option value="100">100 rows</option>
+          <option value="200">200 rows</option>
+        </select>
+        <button type="button" id="refresh" class="btn">Refresh</button>
+      </div>
+    </header>
+
+    <div id="error" class="error" hidden></div>
+
+    <div class="grid-wrap">
+      <table class="grid" id="grid">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty" id="empty" hidden>No rows.</div>
+    </div>
+
+    <footer class="pager">
+      <button type="button" class="btn btn--sm" id="prev">← Prev</button>
+      <span class="muted" id="page-info"></span>
+      <button type="button" class="btn btn--sm" id="next">Next →</button>
+    </footer>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

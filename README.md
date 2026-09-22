@@ -1,42 +1,39 @@
 # DataVault
 
-Paste or upload JSON, validate it, store every object as a row in PostgreSQL, and browse what was inserted.
+A Node.js + PostgreSQL API for importing JSON (generic JSON documents and retail cycle-count exports), plus a read-only index page for browsing every table.
+
+There is no application UI. Post data with Postman or curl; open <http://localhost:4000> to look at the tables.
 
 | Layer    | Stack                                                           |
 | -------- | --------------------------------------------------------------- |
-| Frontend | React 19 + TypeScript + Vite (`client/`)                        |
-| Backend  | Node.js + Express 5 + TypeScript, `pg`, `zod` (`server/`)       |
+| API      | Node.js + Express 5 + TypeScript, `pg`, `zod` (`server/`)       |
 | Database | PostgreSQL 13+ (`JSONB`, `gen_random_uuid()`)                   |
+| Index    | One static page (`server/public/`), vanilla JS, no build step   |
 
 ```
 DataVault/
-├── client/                    # React app
-│   ├── src/
-│   │   ├── api/client.ts      # typed fetch wrapper + ApiError
-│   │   ├── components/        # JsonInput, RecordsTable, JsonViewer, Alert
-│   │   ├── hooks/useRecords.ts
-│   │   ├── utils/json.ts      # client-side parse / shape validation
-│   │   ├── styles/global.css
-│   │   ├── App.tsx
-│   │   └── main.tsx
-│   └── vite.config.ts         # proxies /api -> http://localhost:4000
-├── server/                    # Express API
-│   ├── migrations/            # plain SQL, applied in filename order
-│   │   └── 001_create_records.sql
+├── server/
+│   ├── migrations/                     # plain SQL, applied in filename order
+│   │   ├── 001_create_records.sql
+│   │   └── 002_create_cycle_counts.sql
+│   ├── public/                         # index page (table browser)
+│   │   ├── index.html
+│   │   ├── app.js
+│   │   └── styles.css
 │   └── src/
-│       ├── config/env.ts      # validated environment (zod)
-│       ├── db/pool.ts         # pg Pool + withTransaction()
-│       ├── db/migrate.ts      # migration runner
-│       ├── middleware/        # validate(), errorHandler, notFoundHandler
-│       ├── routes/            # records.ts, batches.ts
-│       ├── services/recordService.ts
-│       ├── validation/records.ts
+│       ├── config/env.ts               # validated environment (zod)
+│       ├── db/pool.ts                  # pg Pool + withTransaction()
+│       ├── db/migrate.ts               # migration runner
+│       ├── middleware/                 # validate(), errorHandler, notFoundHandler
+│       ├── routes/                     # records, batches, cycleCounts, stores, tables
+│       ├── services/                   # recordService, cycleCountService, tableService
+│       ├── validation/                 # records.ts, cycleCount.ts
 │       ├── errors.ts
 │       ├── app.ts
 │       └── index.ts
-├── scripts/create-db.mjs      # creates the DB named in DATABASE_URL
+├── scripts/create-db.mjs               # creates the DB named in DATABASE_URL
 ├── .env.example
-└── package.json               # npm workspaces + top-level scripts
+└── package.json                        # npm workspace + top-level scripts
 ```
 
 ## Prerequisites
@@ -60,11 +57,11 @@ cp .env.example .env
 npm run db:create
 npm run db:migrate
 
-# 4. Start API (port 4000) and client (port 5173) together
+# 4. Start the API with reload (port 4000)
 npm run dev
 ```
 
-Open <http://localhost:5173>. Click **Load sample**, then **Save to database**.
+Open <http://localhost:4000> to browse tables. Import data with Postman or curl (see below).
 
 ### Environment variables
 
@@ -75,21 +72,35 @@ Defined in `.env` at the repo root (the server also reads `server/.env`).
 | `DATABASE_URL`  | *(required)*                                         | PostgreSQL connection string                             |
 | `PORT`          | `4000`                                               | API port                                                 |
 | `NODE_ENV`      | `development`                                        | `production` hides internal error messages               |
-| `CORS_ORIGIN`   | `http://localhost:5173`                              | Comma-separated list of allowed browser origins          |
+| `CORS_ORIGIN`   | `http://localhost:4000`                              | Allowed browser origins. Only matters for cross-origin browser clients; Postman and curl ignore CORS |
 | `MAX_JSON_BODY` | `2mb`                                                | Maximum request body size for `POST /api/records`        |
-
-Client: `VITE_API_BASE_URL` (optional). In development the Vite dev server proxies `/api` to the Express server, so nothing is needed. Set it only when the built client is hosted on a different origin than the API.
+| `MAX_IMPORT_BODY` | `25mb`                                             | Maximum body size for `POST /api/cycle-counts`           |
+| `DATABASE_SSL`  | `auto`                                               | `auto` = SSL on for any non-localhost host. `true` / `false` to force |
+| `DATABASE_CA_CERT` | *(none)*                                          | Provider CA certificate (PEM). Enables certificate verification |
+| `DATABASE_SSL_REJECT_UNAUTHORIZED` | `true` if CA set, else `false`    | Verify the server certificate                            |
+| `TRUST_PROXY`   | `false`                                              | Set `true` behind a TLS-terminating proxy or load balancer |
 
 ### Individual commands
 
 ```bash
-npm run dev -w server      # API only, with reload (tsx watch)
-npm run dev -w client      # Vite dev server only
-npm run typecheck          # tsc for both packages
-npm run build              # compiles server to server/dist, client to client/dist
+npm run dev                # API with reload (tsx watch)
+npm run typecheck          # tsc --noEmit
+npm run build              # compiles to server/dist
 npm start                  # runs the compiled server (node server/dist/index.js)
-npm run db:migrate         # apply pending migrations
+npm run db:migrate         # apply pending migrations (uses tsx, dev)
+npm run db:migrate:prod    # apply pending migrations from the compiled build (no tsx needed)
 ```
+
+## Index page
+
+<http://localhost:4000> lists every table in the `public` schema with its row count. Click a table to page through rows, click a column header to sort, and type in the filter box to match text in any column. JSON cells expand on click. The page is read-only and is backed by two endpoints:
+
+| Method | Path                       | Purpose                                                                      |
+| ------ | -------------------------- | ---------------------------------------------------------------------------- |
+| `GET`  | `/api/tables`              | Tables with row counts and column names                                      |
+| `GET`  | `/api/tables/:name`        | Rows. Query: `page`, `pageSize` (≤200), `orderBy`, `dir=asc\|desc`, `filter` |
+
+Table and column names are checked against `information_schema` before being used, so only real tables and columns can be queried.
 
 ## Database schema
 
@@ -126,9 +137,78 @@ Query example using the GIN index:
 SELECT id, data FROM records WHERE data @> '{"role": "Mathematician"}';
 ```
 
+## Cycle-count tables
+
+`server/migrations/002_create_cycle_counts.sql` adds structured tables for retail cycle-count exports (`CC_<id>.json`). One export becomes rows in four tables:
+
+| Table                   | Source in the JSON                                  | Grain                                   |
+| ----------------------- | --------------------------------------------------- | --------------------------------------- |
+| `stores`                | `store`                                             | one row per store, upserted by `gln`    |
+| `cycle_counts`          | root object (`ccId`, statuses, times, totals, ...)  | one row per export, unique on `cc_id`   |
+| `cycle_count_products`  | `ccProductList[]` (flattened with `product.*`)      | one row per SKU per cycle count         |
+| `cycle_count_locations` | `countedLocationData[]` + `uncountedLocationData[]` | one row per location, `counted` flag    |
+
+```
+stores 1 ──< cycle_counts 1 ──< cycle_count_products
+                             └──< cycle_count_locations
+```
+
+Notes on the mapping:
+
+- Field names are converted to `snake_case`; the `cc` prefix is dropped where redundant (`ccStartTime` → `start_time`, `isManuallyReleasedCC` → `is_manually_released`).
+- Product attributes (`sku`, `name`, `Style`, `StyleColour`, `Size`, `Category`, `Division`, `Buyer`, `Gender`) are stored on the product row as a snapshot at count time.
+- `NonSellableData` (present on a minority of products) is kept as a JSONB array of `{ type, subtype, description, quantity }`.
+- Empty timestamp strings such as `ccLastStreamedMsgTime: ""` are stored as `NULL`.
+- Count columns have no non-negative check because the source data contains negative values.
+- Each location row also keeps the original entry in a `raw` JSONB column.
+- Re-importing an export with the same `ccId` replaces its products and locations in one transaction.
+
+Useful queries:
+
+```sql
+-- SKUs with the largest shortfall in a count
+SELECT sku, name, size, expected_count, seen_count, missing_count
+FROM cycle_count_products WHERE cycle_count_id = 1
+ORDER BY missing_count DESC LIMIT 20;
+
+-- accuracy by division
+SELECT division, sum(expected_count) expected, sum(seen_count) seen,
+       round(100.0 * sum(matched_count) / nullif(sum(expected_count), 0), 2) AS accuracy
+FROM cycle_count_products WHERE cycle_count_id = 1 GROUP BY division ORDER BY expected DESC;
+
+-- non-sellable reasons
+SELECT e->>'subtype' AS reason, sum((e->>'quantity')::int) AS qty
+FROM cycle_count_products, jsonb_array_elements(non_sellable_data) e
+WHERE cycle_count_id = 1 GROUP BY 1 ORDER BY 2 DESC;
+```
+
+### Cycle-count API
+
+| Method   | Path                                    | Purpose                                                                  |
+| -------- | --------------------------------------- | ------------------------------------------------------------------------ |
+| `POST`   | `/api/cycle-counts`                     | Import an export. Body is the raw `CC_<id>.json`, or `{ filename, data }` |
+| `GET`    | `/api/cycle-counts`                     | Recent counts with store and row counts                                  |
+| `GET`    | `/api/cycle-counts/:id`                 | One count with its locations                                             |
+| `GET`    | `/api/cycle-counts/:id/products`        | Paginated products. Query: `page`, `pageSize` (≤500), `search`, `onlyDiscrepancies=true` |
+| `DELETE` | `/api/cycle-counts/:id`                 | Remove a count and its products/locations                                |
+| `GET`    | `/api/stores`                           | Stores with number of counts                                             |
+
+```bash
+curl -X POST http://localhost:4000/api/cycle-counts \
+  -H 'Content-Type: application/json' \
+  --data-binary @"CC_1788217619442.json"
+# {"message":"Imported cycle count 1297507: 4897 products, 3 locations.", ...}
+
+curl 'http://localhost:4000/api/cycle-counts/1/products?onlyDiscrepancies=true&search=jordan'
+```
+
+Validation is lenient on unknown keys so newer exports still import. Required fields are `ccId`, `store.gln/number/name/type`, `product.sku` on every product, and `bizLocation.gln` on every location. Errors list the failing path, for example `data.ccProductList.12.product.sku`.
+
+**Postman:** `POST http://localhost:4000/api/cycle-counts`, Body → raw → JSON, paste the file contents (or use Body → binary and pick the file with a `Content-Type: application/json` header). The default limit is 25 MB (`MAX_IMPORT_BODY`).
+
 ## Validation rules
 
-Applied on the client for instant feedback and again on the server as the source of truth.
+Applied to `POST /api/records`.
 
 - Body must be valid JSON. Parse errors are reported with line and column where available.
 - Top-level value must be a **single object** or an **array of objects**. Primitives, `null`, and empty arrays are rejected.
@@ -209,27 +289,79 @@ curl -X POST http://localhost:4000/api/records \
 curl 'http://localhost:4000/api/records?page=1&pageSize=10'
 ```
 
-## Frontend UX
+## Deploying to DigitalOcean
 
-- Live validation as you type: green border and "N records ready" when valid, red border with the parse error and line/column when not.
-- **Upload file…** button or drag-and-drop for `.json` files up to 2 MB. The filename is stored with the batch.
-- **Format** pretty-prints the input. **Load sample** fills in example data.
-- Success and error banners at the top. Server-side validation details are listed per record path.
-- Records table with expandable JSON, batch filter (click a batch id), pagination, and delete. Freshly inserted rows are highlighted.
-- Light and dark colour schemes follow the OS preference.
+DigitalOcean Managed PostgreSQL only accepts SSL connections and signs its certificate with DigitalOcean's own CA, which Node does not trust by default. Without SSL configuration you get one of:
+
+- `no pg_hba.conf entry for host "...", user "...", database "...", no encryption` (SSL not enabled)
+- `self-signed certificate in certificate chain` / `SELF_SIGNED_CERT_IN_CHAIN` (SSL on, CA not trusted)
+
+The pool configures SSL explicitly from the variables above; any `?sslmode=` in `DATABASE_URL` is ignored.
+
+### App Platform (recommended)
+
+Create an app from the GitHub repo with a Dev Database or attached managed cluster, then set:
+
+| Setting        | Value                                                                    |
+| -------------- | ------------------------------------------------------------------------ |
+| Source dir     | `/` (the repo root; npm workspaces need the root `package.json`)         |
+| Build command  | `npm ci && npm run build`                                                |
+| Run command    | `npm run db:migrate:prod && npm start`                                   |
+| HTTP port      | `4000` (or set `PORT` to match)                                          |
+
+Environment variables (Settings → App-Level Environment Variables):
+
+```
+NODE_ENV=production
+DATABASE_URL=${db.DATABASE_URL}        # bindable variable from the attached database
+DATABASE_CA_CERT=${db.CA_CERT}         # bindable variable; enables certificate verification
+TRUST_PROXY=true
+CORS_ORIGIN=https://<your-app>.ondigitalocean.app
+```
+
+`db` is the component name of your database in the app spec; adjust if you named it differently. With `DATABASE_CA_CERT` set, the certificate is fully verified. If you skip it, the connection is still encrypted but unverified, and the server logs a warning at startup.
+
+### Droplet / Docker / other hosts
+
+Download the CA certificate from the cluster's **Connection details** panel and provide it as a single-line value with `\n` escapes, or paste the multi-line PEM into your secrets manager:
+
+```
+DATABASE_URL=postgres://doadmin:<password>@<host>:25060/defaultdb
+DATABASE_CA_CERT="-----BEGIN CERTIFICATE-----\nMIIEQTCCAqmgAw...\n-----END CERTIFICATE-----"
+```
+
+Fastest unblock while testing (encrypted, but the certificate is not verified):
+
+```
+DATABASE_SSL=true
+DATABASE_SSL_REJECT_UNAUTHORIZED=false
+```
+
+### Checking the connection
+
+On startup the server prints the effective SSL mode and a hint for the three common failures:
+
+```
+Cannot connect to PostgreSQL at postgres://***@db...ondigitalocean.com:25060/defaultdb
+self-signed certificate in certificate chain
+SSL: on (verify=true, ca=none)
+Hint: certificate not trusted. Set DATABASE_CA_CERT to the provider CA (PEM), or DATABASE_SSL_REJECT_UNAUTHORIZED=false.
+```
+
+Also make sure the App Platform app (or the Droplet's IP) is added under the database cluster's **Trusted Sources**, otherwise the connection times out before SSL is negotiated.
 
 ## Production build
 
 ```bash
 npm run build
-NODE_ENV=production npm start          # serves the API on $PORT
+NODE_ENV=production npm start          # API and index page on $PORT
 ```
 
-Serve `client/dist/` from any static host. Either put it behind the same origin as the API with a `/api` reverse-proxy rule, or set `VITE_API_BASE_URL` at build time and add the client's origin to `CORS_ORIGIN`.
+The index page is served by Express from `server/public`, so a single process serves everything.
 
 ## Troubleshooting
 
 - **`Cannot connect to PostgreSQL`** on startup: check that PostgreSQL is running (`pg_isready`) and that `DATABASE_URL` has the right user, password, and port.
 - **`database "datavault" does not exist`**: run `npm run db:create` (or `createdb datavault`).
 - **`function gen_random_uuid() does not exist`**: you are on PostgreSQL 12 or older. Run `CREATE EXTENSION pgcrypto;` in the database, or upgrade.
-- **Client shows "Could not reach the API"**: the server is not running on port 4000, or `PORT` was changed without updating `VITE_API_PROXY_TARGET` / `vite.config.ts`.
+- **Index page is blank / "API unreachable"**: the server is not running, or the browser blocked the request. Check `GET /api/health`.
