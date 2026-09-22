@@ -121,6 +121,16 @@ export async function deleteRecord(id: number): Promise<void> {
   if (res.rowCount === 0) throw new NotFoundError(`Record ${id} not found`);
 }
 
+/** Deletes a batch and, via ON DELETE CASCADE, every record that came from it. */
+export async function deleteBatch(id: string): Promise<{ recordsDeleted: number }> {
+  return withTransaction(async (client) => {
+    const count = await client.query<{ c: string }>('SELECT COUNT(*)::text AS c FROM records WHERE batch_id = $1', [id]);
+    const res = await client.query('DELETE FROM batches WHERE id = $1', [id]);
+    if (res.rowCount === 0) throw new NotFoundError(`Batch ${id} not found`);
+    return { recordsDeleted: Number(count.rows[0]?.c ?? 0) };
+  });
+}
+
 export async function listBatches(limit = 50): Promise<BatchRow[]> {
   const res = await pool.query<DbBatch>('SELECT * FROM batches ORDER BY created_at DESC LIMIT $1', [limit]);
   return res.rows.map(toBatch);

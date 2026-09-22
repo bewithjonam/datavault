@@ -215,6 +215,7 @@ Response `201`:
 | `GET`    | `/api/records/{id}`                          | One row                                 |
 | `DELETE` | `/api/records/{id}`                          | Returns `204`                           |
 | `GET`    | `/api/batches`                               | Recent submissions                      |
+| `DELETE` | `/api/batches/{uuid}`                        | Removes a submission and all its records |
 
 ---
 

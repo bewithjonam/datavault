@@ -277,6 +277,7 @@ Newest first. `pageSize` is capped at 100. `batchId` is optional.
 ### `GET /api/records/:id` → single record, `404` if missing
 ### `DELETE /api/records/:id` → `204`, `404` if missing
 ### `GET /api/batches` → 50 most recent submissions
+### `DELETE /api/batches/:id` → removes the batch and every record imported with it
 ### `GET /api/health` → `{ "status": "ok", "database": "up" }` or `503`
 
 ### curl examples
