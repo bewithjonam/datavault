@@ -23,9 +23,10 @@ databases:
     cluster_name: ramesh-data-vault
     engine: PG
     version: "18"
-    db_name: defaultdb
-    db_user: doadmin
     production: true
+    # db_user / db_name intentionally omitted (defaults: doadmin / defaultdb). Specifying them
+    # makes `doctl apps update` fail with "user (doadmin) password is not accessible" when the
+    # API token cannot read database credentials.
 
 ingress:
   rules:
