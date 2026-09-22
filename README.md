@@ -53,9 +53,8 @@ cp .env.example .env
 #    Edit DATABASE_URL to match your PostgreSQL user/password/host, for example:
 #    DATABASE_URL=postgres://postgres:postgres@localhost:5432/datavault
 
-# 3. Create the database and apply the schema
+# 3. Create the database (the schema is applied automatically on first start)
 npm run db:create
-npm run db:migrate
 
 # 4. Start the API with reload (port 4000)
 npm run dev
@@ -79,6 +78,7 @@ Defined in `.env` at the repo root (the server also reads `server/.env`).
 | `DATABASE_CA_CERT` | *(none)*                                          | Provider CA certificate (PEM). Enables certificate verification |
 | `DATABASE_SSL_REJECT_UNAUTHORIZED` | `true` if CA set, else `false`    | Verify the server certificate                            |
 | `TRUST_PROXY`   | `false`                                              | Set `true` behind a TLS-terminating proxy or load balancer |
+| `AUTO_MIGRATE`  | `true`                                               | Apply pending migrations at server startup               |
 
 ### Individual commands
 
@@ -129,7 +129,7 @@ CREATE INDEX records_created_at_idx ON records (created_at DESC);
 CREATE INDEX records_data_gin_idx   ON records USING GIN (data jsonb_path_ops);
 ```
 
-One submission creates one `batches` row and one `records` row per top-level object. The migration runner tracks applied files in a `schema_migrations` table. To add a migration, drop a new `NNN_name.sql` file in `server/migrations/` and run `npm run db:migrate`.
+One submission creates one `batches` row and one `records` row per top-level object. The migration runner tracks applied files in a `schema_migrations` table and runs automatically when the server starts (`AUTO_MIGRATE=true`, the default), taking a Postgres advisory lock so concurrent instances do not collide. To add a migration, drop a new `NNN_name.sql` file in `server/migrations/`; it is applied on the next start, or immediately with `npm run db:migrate`.
 
 Query example using the GIN index:
 
@@ -306,7 +306,7 @@ Create an app from the GitHub repo with a Dev Database or attached managed clust
 | -------------- | ------------------------------------------------------------------------ |
 | Source dir     | `/` (the repo root; npm workspaces need the root `package.json`)         |
 | Build command  | `npm ci && npm run build`                                                |
-| Run command    | `npm run db:migrate:prod && npm start`                                   |
+| Run command    | `npm start` (pending migrations are applied at startup)                  |
 | HTTP port      | `4000` (or set `PORT` to match)                                          |
 
 Environment variables (Settings → App-Level Environment Variables):

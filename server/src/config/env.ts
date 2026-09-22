@@ -27,6 +27,8 @@ const envSchema = z.object({
   DATABASE_SSL_REJECT_UNAUTHORIZED: z.enum(['true', 'false']).optional(),
   /** Set to true behind a TLS-terminating proxy / load balancer (DigitalOcean App Platform, Heroku, nginx). */
   TRUST_PROXY: z.enum(['true', 'false']).default('false'),
+  /** Apply pending SQL migrations when the server starts (default true). */
+  AUTO_MIGRATE: z.enum(['true', 'false']).default('true'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -58,6 +60,7 @@ export const env = {
   corsOrigins: parsed.data.CORS_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean),
   isProd: parsed.data.NODE_ENV === 'production',
   trustProxy: parsed.data.TRUST_PROXY === 'true',
+  autoMigrate: parsed.data.AUTO_MIGRATE === 'true',
   db: {
     host: dbHost,
     ssl: sslEnabled,

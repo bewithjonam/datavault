@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { assertDatabaseConnection, pool } from './db/pool.js';
+import { runMigrations } from './db/migrate.js';
 
 async function main(): Promise<void> {
   try {
@@ -20,6 +21,18 @@ async function main(): Promise<void> {
       console.error('Is the database running? Did you run "npm run db:create && npm run db:migrate"?');
     }
     process.exit(1);
+  }
+
+  if (env.autoMigrate) {
+    try {
+      await runMigrations();
+    } catch (err) {
+      console.error('Migration failed:', err instanceof Error ? err.message : err);
+      console.error('Fix the migration or start with AUTO_MIGRATE=false to skip.');
+      process.exit(1);
+    }
+  } else {
+    console.log('migrations: skipped (AUTO_MIGRATE=false)');
   }
 
   const app = createApp();
