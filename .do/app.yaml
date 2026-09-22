@@ -83,4 +83,4 @@ services:
       #   value: "true"
       # - key: MAX_IMPORT_BODY
       #   scope: RUN_TIME
-      #   value: 25mb
+      #   value: 50mb

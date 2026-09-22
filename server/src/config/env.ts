@@ -11,8 +11,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.string().url({ message: 'DATABASE_URL must be a valid postgres:// URL' }),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
-  MAX_JSON_BODY: z.string().default('2mb'),
-  MAX_IMPORT_BODY: z.string().default('25mb'),
+  MAX_JSON_BODY: z.string().default('25mb'),
+  MAX_IMPORT_BODY: z.string().default('50mb'),
   /**
    * auto  = SSL on unless the host is localhost/127.0.0.1 (default)
    * true  = always SSL, false = never SSL

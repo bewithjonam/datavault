@@ -72,8 +72,8 @@ Defined in `.env` at the repo root (the server also reads `server/.env`).
 | `PORT`          | `4000`                                               | API port                                                 |
 | `NODE_ENV`      | `development`                                        | `production` hides internal error messages               |
 | `CORS_ORIGIN`   | `http://localhost:4000`                              | Allowed browser origins. Only matters for cross-origin browser clients; Postman and curl ignore CORS |
-| `MAX_JSON_BODY` | `2mb`                                                | Maximum request body size for `POST /api/records`        |
-| `MAX_IMPORT_BODY` | `25mb`                                             | Maximum body size for `POST /api/cycle-counts`           |
+| `MAX_JSON_BODY` | `25mb`                                                | Maximum request body size for `POST /api/records`        |
+| `MAX_IMPORT_BODY` | `50mb`                                             | Maximum body size for `POST /api/cycle-counts`           |
 | `DATABASE_SSL`  | `auto`                                               | `auto` = SSL on for any non-localhost host. `true` / `false` to force |
 | `DATABASE_CA_CERT` | *(none)*                                          | Provider CA certificate (PEM). Enables certificate verification |
 | `DATABASE_SSL_REJECT_UNAUTHORIZED` | `true` if CA set, else `false`    | Verify the server certificate                            |
@@ -204,7 +204,7 @@ curl 'http://localhost:4000/api/cycle-counts/1/products?onlyDiscrepancies=true&s
 
 Validation is lenient on unknown keys so newer exports still import. Required fields are `ccId`, `store.gln/number/name/type`, `product.sku` on every product, and `bizLocation.gln` on every location. Errors list the failing path, for example `data.ccProductList.12.product.sku`.
 
-**Postman:** `POST http://localhost:4000/api/cycle-counts`, Body → raw → JSON, paste the file contents (or use Body → binary and pick the file with a `Content-Type: application/json` header). The default limit is 25 MB (`MAX_IMPORT_BODY`).
+**Postman:** `POST http://localhost:4000/api/cycle-counts`, Body → raw → JSON, paste the file contents (or use Body → binary and pick the file with a `Content-Type: application/json` header). The default limit is 50 MB (`MAX_IMPORT_BODY`).
 
 ## Validation rules
 
@@ -213,9 +213,9 @@ Applied to `POST /api/records`.
 - Body must be valid JSON. Parse errors are reported with line and column where available.
 - Top-level value must be a **single object** or an **array of objects**. Primitives, `null`, and empty arrays are rejected.
 - Every object must have at least one property.
-- Arrays are limited to 1,000 objects per submission. Nesting is limited to 32 levels.
+- Arrays are limited to 10,000 objects per submission. Nesting is limited to 32 levels.
 - Property names must be non-empty and under 256 characters. Strings must not contain `\u0000` (not storable in `jsonb`).
-- Request body is limited to `MAX_JSON_BODY` (default 2 MB).
+- Request body is limited to `MAX_JSON_BODY` (default 25 MB).
 
 Per-record problems come back as a list so the user can fix all of them at once:
 

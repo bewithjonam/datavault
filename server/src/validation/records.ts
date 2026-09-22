@@ -3,7 +3,7 @@ import { ValidationError, type ErrorDetail } from '../errors.js';
 
 /** Hard limits that protect the database from abusive payloads. */
 export const LIMITS = {
-  maxRecordsPerBatch: 1_000,
+  maxRecordsPerBatch: 10_000,
   maxDepth: 32,
   maxKeyLength: 256,
 } as const;

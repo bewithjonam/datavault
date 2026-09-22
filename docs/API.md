@@ -18,7 +18,7 @@ Errors always look like:
 
 ### `POST /api/cycle-counts`
 
-Body: the cycle-count export file (`CC_<id>.json`) exactly as exported. Up to 25 MB.
+Body: the cycle-count export file (`CC_<id>.json`) exactly as exported. Up to 50 MB.
 Re-posting the same `ccId` replaces that count's products and locations (safe to retry).
 
 **Minimal valid payload** (only the required fields, plus one product and one location):
@@ -193,7 +193,7 @@ For any other JSON you want to keep. Each top-level object becomes one row in th
 }
 ```
 
-`data` is a single object or an array of objects (up to 1,000). `source` is `paste` or `upload`, default `paste`. `filename` is optional. Body limit 2 MB.
+`data` is a single object or an array of objects (up to 10,000). `source` is `paste` or `upload`, default `paste`. `filename` is optional. Body limit 25 MB.
 
 Response `201`:
 
@@ -245,5 +245,5 @@ Tables: `stores`, `cycle_counts`, `cycle_count_products`, `cycle_count_locations
 | 400    | `VALIDATION_ERROR`      | A required field is missing or has the wrong type. See `details[].path` |
 | 400    | `INVALID_JSON`          | Body is not valid JSON                                      |
 | 404    | `NOT_FOUND`             | Unknown id or route                                         |
-| 413    | `PAYLOAD_TOO_LARGE`     | Over 25 MB (cycle counts) or 2 MB (records)                 |
+| 413    | `PAYLOAD_TOO_LARGE`     | Over 50 MB (cycle counts) or 25 MB (records)                |
 | 503    | `DATABASE_UNAVAILABLE`  | Database connection problem, retry                          |
