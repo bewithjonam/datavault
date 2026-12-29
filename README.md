@@ -2,6 +2,8 @@
 
 A Node.js + PostgreSQL API for importing JSON (generic JSON documents and retail cycle-count exports), plus a read-only index page for browsing every table.
 
+**New to the project?** Start with the [knowledge transfer guide](docs/KT.md). For endpoint details and sample payloads, see the [API guide](docs/API.md).
+
 There is no application UI. Post data with Postman or curl; open <http://localhost:4000> to look at the tables.
 
 | Layer    | Stack                                                           |
@@ -31,6 +33,9 @@ DataVault/
 │       ├── errors.ts
 │       ├── app.ts
 │       └── index.ts
+├── docs/
+│   ├── KT.md                           # knowledge transfer guide
+│   └── API.md                          # API guide with sample payloads
 ├── scripts/create-db.mjs               # creates the DB named in DATABASE_URL
 ├── .env.example
 └── package.json                        # npm workspace + top-level scripts
@@ -45,7 +50,7 @@ DataVault/
 ## Setup
 
 ```bash
-# 1. Install all dependencies (root, server, client)
+# 1. Install all dependencies (root and server)
 npm install
 
 # 2. Configure the environment
@@ -71,7 +76,7 @@ Defined in `.env` at the repo root (the server also reads `server/.env`).
 | `DATABASE_URL`  | *(required)*                                         | PostgreSQL connection string                             |
 | `PORT`          | `4000`                                               | API port                                                 |
 | `NODE_ENV`      | `development`                                        | `production` hides internal error messages               |
-| `CORS_ORIGIN`   | `http://localhost:4000`                              | Allowed browser origins. Only matters for cross-origin browser clients; Postman and curl ignore CORS |
+| `CORS_ORIGIN`   | `http://localhost:5173` (`.env.example` sets `http://localhost:4000`) | Allowed browser origins. Only matters for cross-origin browser clients; Postman and curl ignore CORS |
 | `MAX_JSON_BODY` | `25mb`                                                | Maximum request body size for `POST /api/records`        |
 | `MAX_IMPORT_BODY` | `50mb`                                             | Maximum body size for `POST /api/cycle-counts`           |
 | `DATABASE_SSL`  | `auto`                                               | `auto` = SSL on for any non-localhost host. `true` / `false` to force |
